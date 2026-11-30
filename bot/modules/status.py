@@ -10,6 +10,7 @@ from html import escape
 from pyrogram.enums import ChatType
 
 from bot import (
+    bot_loop,
     bot_cache,
     status_reply_dict_lock,
     status_reply_dict,
@@ -107,76 +108,36 @@ async def mirror_status(_, message):
 
 
 def _confirm_content(dl, gid, user):
-    """Question in the text, Yes / No as inline keyboard buttons."""
+    """Question in the text with the user's tag, Yes / No as buttons."""
     user_id = user.id
-    name = f"<code>{escape(dl.name())}</code>"
     tag = f'<a href="tg://user?id={user_id}">{escape(user.first_name or str(user_id))}</a>'
-    head = f"㊂ <b><u>Cancel Task :</u></b> {tag}"
     buttons = ButtonMaker()
     buttons.ibutton("Yes, Cancel", f"status cyes {gid}", style=DANGER)
     buttons.ibutton("No", f"status cno {user_id}", style=SUCCESS)
-    if hasattr(bot, "send_rich_message"):
-        text = RichText(
-            f"<p>{head}</p><blockquote><b>╭</b> <b>Cancel this task?</b><br>\u200e<b>╰</b> {name}</blockquote>"
-        )
-    else:
-        text = f"{head}\n\n<blockquote><b>╭</b> <b>Cancel this task?</b>\n\u200e<b>╰</b> {name}</blockquote>"
+    text = (
+        f"㊂ <b><u>Cancel Task :</u></b> {tag}\n\n"
+        f"<blockquote><b>╭</b> <b>Cancel this task?</b>\n\u200e<b>╰</b> <code>{escape(dl.name())}</code></blockquote>"
+    )
     return text, buttons.build_menu(2)
 
 
-async def _send_confirm(query, dl, gid):
-    message = query.message
-    user_id = query.from_user.id
-    text, buttons = _confirm_content(dl, gid, query.from_user)
-    if message.chat.type != ChatType.PRIVATE:
-        # group: the status is replaced only for the user who pressed
-        try:
-            from pyrogram.types import (
-                EphemeralMessageParameters,
-                InputRichMessage,
-            )
+async def _vanish(msg, secs):
+    await sleep(secs)
+    await deleteMessage(msg)
 
-            eph = EphemeralMessageParameters(
-                receiver_user_id=user_id,
-                callback_query_id=query.id,
-                replace_callback_query_message=True,
-            )
-            if isinstance(text, RichText):
-                await bot.send_rich_message(
-                    message.chat.id,
-                    InputRichMessage(html=str(text)),
-                    reply_markup=buttons,
-                    ephemeral_message_parameters=eph,
-                )
-            else:
-                await bot.send_message(
-                    message.chat.id,
-                    ltr(text),
-                    reply_markup=buttons,
-                    ephemeral_message_parameters=eph,
-                )
-            with suppress(Exception):
-                await query.answer()
-            return
-        except Exception as e:
-            LOGGER.warning(f"Ephemeral confirm failed, editing the status: {e}")
-    # private chat (only this user sees it): edit the status message itself
+
+async def _send_confirm(query, dl, gid):
+    """A new message with the user's tag, answering the status (like the other bots); it goes
+    away after the answer or after 30 seconds."""
+    text, buttons = _confirm_content(dl, gid, query.from_user)
     await query.answer()
-    hold_status(message.id)
-    await editMessage(message, text, buttons)
+    sent = await sendMessage(query.message, text, buttons)
+    if not isinstance(sent, str):
+        bot_loop.create_task(_vanish(sent, 30))
 
 
 async def _close_confirm(query):
-    message = query.message
-    if eph_id := getattr(message, "ephemeral_message_id", None):
-        with suppress(Exception):
-            await bot.delete_ephemeral_message(
-                message.chat.id, query.from_user.id, eph_id
-            )
-            return
-    # the status message itself was edited: bring the status back
-    release_status(message.id)
-    await update_all_messages(True)
+    await deleteMessage(query.message)  # the question message
 
 
 def _is_live_status(message):
