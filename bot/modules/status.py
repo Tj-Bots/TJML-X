@@ -134,7 +134,6 @@ async def _send_confirm(query, dl, gid):
             from pyrogram.types import (
                 EphemeralMessageParameters,
                 InputRichMessage,
-                ReplyParameters,
             )
 
             eph = EphemeralMessageParameters(
@@ -147,7 +146,6 @@ async def _send_confirm(query, dl, gid):
                     message.chat.id,
                     InputRichMessage(html=str(text)),
                     reply_markup=buttons,
-                    reply_parameters=ReplyParameters(message_id=message.id),
                     ephemeral_message_parameters=eph,
                 )
             else:
@@ -155,7 +153,6 @@ async def _send_confirm(query, dl, gid):
                     message.chat.id,
                     ltr(text),
                     reply_markup=buttons,
-                    reply_parameters=ReplyParameters(message_id=message.id),
                     ephemeral_message_parameters=eph,
                 )
             with suppress(Exception):

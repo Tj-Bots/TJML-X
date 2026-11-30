@@ -54,6 +54,7 @@ COVER_KWARG = next((k for k in ("video_cover", "cover") if k in _VIDEO_PARAMS), 
 from bot.helper.themes import BotTheme
 from bot.helper.telegram_helper.button_build import ButtonMaker
 from bot.helper.telegram_helper.message_utils import (
+    split_topic,
     sendCustomMsg,
     editReplyMarkup,
     sendMultiMessage,
@@ -232,12 +233,14 @@ class TgUploader:
         try:
             if self.__upload_dest:
                 for channel_id in self.__upload_dest:
+                    channel_id, topic_id = split_topic(channel_id)
                     if chat := (await chat_info(channel_id)):
                         try:
                             dump_copy = await bot.copy_message(
                                 chat_id=chat.id,
                                 from_chat_id=self.__sent_msg.chat.id,
                                 message_id=self.__sent_msg.id,
+                                message_thread_id=topic_id,
                             )
                             if dump_copy and self.__has_buttons:
                                 btn_markup = (
@@ -501,12 +504,14 @@ class TgUploader:
         try:
             if self.__upload_dest:
                 for channel_id in self.__upload_dest:
+                    channel_id, topic_id = split_topic(channel_id)
                     if dump_chat := (await chat_info(channel_id)):
                         try:
                             await bot.copy_media_group(
                                 chat_id=dump_chat.id,
                                 from_chat_id=self.__sent_msg.chat.id,
                                 message_id=self.__sent_msg.id,
+                                message_thread_id=topic_id,
                             )
                         except (ChannelInvalid, PeerIdInvalid) as e:
                             LOGGER.error(f"{e.NAME}: {e.MESSAGE} for {channel_id}")

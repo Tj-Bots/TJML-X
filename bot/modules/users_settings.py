@@ -39,6 +39,7 @@ from bot.helper.ext_utils.user_tools import (
     user_rc_path,
 )
 from bot.helper.telegram_helper.message_utils import (
+    parse_dump_ref,
     sendMessage,
     sendCustomMsg,
     editMessage,
@@ -108,7 +109,7 @@ desp_dict = {
     ],
     "ldump": [
         "Leech Files User Dump for Personal Use as a Storage.",
-        "Send Leech Dump Channel ID\n➲ <b>Format:</b> \ntitle chat_id/@username\ntitle2 chat_id2/@username2. \n\n<b>NOTE:</b>Make Bot Admin in the Channel else it will not accept\n<b>Timeout:</b> 60 sec",
+        "Send Leech Dump Channel ID\n➲ <b>Format:</b> \ntitle chat_id/@username\ntitle2 chat_id2/@username2. \n➲ <b>Topic of a group:</b> <code>title -100123:45</code> or the topic link <code>t.me/c/123/45</code>\n\n<b>NOTE:</b>Make Bot Admin in the Channel else it will not accept\n<b>Timeout:</b> 60 sec",
     ],
     "mprefix": [
         "Mirror Filename Prefix is the Front Part attacted with the Filename of the Mirrored/Cloned Files.",
@@ -1010,12 +1011,9 @@ async def set_custom(client, message, pre_event, key, direct=False):
             if not (dump_item := dump_item.strip()):
                 continue
             # "title -100123..." or "title @channel" or only the id / @channel
+            # also a topic of a forum group: -100123:45, @name:45 or the topic link
             parts = dump_item.rsplit(maxsplit=1)
-            ref = parts[-1].rstrip("/").rsplit("/", 1)[-1]
-            if ref.startswith("t.me"):
-                ref = ""
-            if ref.lstrip("-").isdigit() and not ref.startswith("-100"):
-                ref = f"-100{ref.lstrip('-')}"
+            ref, topic = parse_dump_ref(parts[-1])
             chat = await chat_info(ref) if ref else None
             if not chat:
                 failed.append(dump_item)
@@ -1024,7 +1022,7 @@ async def set_custom(client, message, pre_event, key, direct=False):
             for old_title in list(ldumps.keys()):
                 if title.casefold() == old_title.casefold():
                     del ldumps[old_title]
-            ldumps[title] = chat.id
+            ldumps[title] = f"{chat.id}:{topic}" if topic else chat.id
         if failed:
             note = await sendMessage(
                 message,

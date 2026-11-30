@@ -209,6 +209,29 @@ async def sendCustomMsg(chat_id, text, buttons=None, photo=None, debug=False):
         return str(e)
 
 
+def split_topic(ref):
+    """A dump target "chat:topic" (a topic of a forum group) -> (chat, topic or None)."""
+    ref = str(ref).strip()
+    chat, sep, topic = ref.rpartition(":")
+    if sep and topic.isdigit() and chat:
+        return chat, int(topic)
+    return ref, None
+
+
+def parse_dump_ref(text):
+    """What a user sends for a dump: -100123, @name, -100123:45, @name:45 or a link
+    t.me/c/123/45 / t.me/name/45 (the topic). Returns (chat_ref, topic or None)."""
+    text = text.strip().rstrip("/")
+    if m := re_match(r"(?:https?://)?t\.me/c/(\d+)(?:/(\d+))?(?:/\d+)?$", text):
+        return f"-100{m.group(1)}", int(m.group(2)) if m.group(2) else None
+    if m := re_match(r"(?:https?://)?t\.me/([A-Za-z0-9_]{4,})(?:/(\d+))?(?:/\d+)?$", text):
+        return f"@{m.group(1)}", int(m.group(2)) if m.group(2) else None
+    ref, topic = split_topic(text)
+    if ref.lstrip("-").isdigit() and not ref.startswith("-100"):
+        ref = f"-100{ref.lstrip('-')}"
+    return ref, topic
+
+
 async def chat_info(channel_id):
     channel_id = str(channel_id).strip()
     if channel_id.startswith("-100"):
