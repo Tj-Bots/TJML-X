@@ -109,7 +109,7 @@ desp_dict = {
     ],
     "ldump": [
         "Leech Files User Dump for Personal Use as a Storage.",
-        "Send Leech Dump Channel ID\n➲ <b>Format:</b> \ntitle chat_id/@username\ntitle2 chat_id2/@username2. \n➲ <b>Topic of a group:</b> <code>title -100123:45</code> or the topic link <code>t.me/c/123/45</code>\n\n<b>NOTE:</b>Make Bot Admin in the Channel else it will not accept\n<b>Timeout:</b> 60 sec",
+        "Send Leech Dump Channel ID\n➲ <b>Format:</b> \ntitle chat_id/@username\ntitle2 chat_id2/@username2. \n➲ <b>Topic of a group:</b> <code>title -100123:45</code> (or <code>|45</code>) or the topic link <code>t.me/c/123/45</code>\n\n<b>NOTE:</b>Make Bot Admin in the Channel else it will not accept\n<b>Timeout:</b> 60 sec",
     ],
     "mprefix": [
         "Mirror Filename Prefix is the Front Part attacted with the Filename of the Mirrored/Cloned Files.",

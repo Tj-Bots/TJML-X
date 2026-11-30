@@ -211,7 +211,7 @@ async def sendCustomMsg(chat_id, text, buttons=None, photo=None, debug=False):
 
 def split_topic(ref):
     """A dump target "chat:topic" (a topic of a forum group) -> (chat, topic or None)."""
-    ref = str(ref).strip()
+    ref = str(ref).strip().replace("|", ":")  # chat|topic (WZML-X v3) or chat:topic
     chat, sep, topic = ref.rpartition(":")
     if sep and topic.isdigit() and chat:
         return chat, int(topic)

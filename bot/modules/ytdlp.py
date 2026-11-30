@@ -534,7 +534,7 @@ async def _ytdl(client, message, isLeech=False, sameDir=None, bulk=[], multi_tag
             return
     else:
         if user_dump and (user_dump.isdigit() or user_dump.startswith("-")):
-            up = user_dump if ":" in user_dump else int(user_dump)  # "-100123:45" = a topic
+            up = user_dump if (":" in user_dump or "|" in user_dump) else int(user_dump)  # a topic
         elif user_dump and user_dump.startswith("@"):
             up = user_dump
         elif ldumps := await fetch_user_dumps(message.from_user.id):

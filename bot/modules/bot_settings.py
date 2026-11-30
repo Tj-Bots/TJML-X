@@ -494,7 +494,7 @@ async def load_config():
     if len(MIRROR_LOG_ID) == 0:
         MIRROR_LOG_ID = ""
 
-    LEECH_LOG_ID = environ.get("LEECH_LOG_ID", "")
+    LEECH_LOG_ID = environ.get("LEECH_LOG_ID", "").replace("|", ":")  # chat|topic = chat:topic
     if len(LEECH_LOG_ID) == 0:
         LEECH_LOG_ID = ""
 
@@ -1057,6 +1057,8 @@ async def edit_variable(_, message, pre_message, key):
         value = value.strip().lower()
         if value not in ["b", "i", "u", "s", "spoiler", "code"]:
             value = "code"
+    elif key == "LEECH_LOG_ID":
+        value = value.replace("|", ":")  # a topic written chat|topic (WZML-X v3) or chat:topic
     elif key == "BASE_URL_PORT":
         value = int(value)
         if config_dict["BASE_URL"]:
