@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner-tj.png" alt="Leech-TJ" width="100%">
+  <img src="docs/banner-tj.png" alt="TJML-X" width="100%">
 </p>
 
 <p align="center">
@@ -11,7 +11,7 @@
   <a href="https://t.me/Tj_Leech_Group"><img src="https://img.shields.io/badge/Group-Join-1f6feb?style=flat-square&logo=telegram&logoColor=white&labelColor=0b0f1a"></a>
   <a href="https://t.me/TJ_Bots"><img src="https://img.shields.io/badge/Updates-TJ%20Bots-e5384d?style=flat-square&logo=telegram&logoColor=white&labelColor=0b0f1a"></a>
   <img src="https://img.shields.io/badge/Python-3.10%2B-1f6feb?style=flat-square&logo=python&logoColor=white&labelColor=0b0f1a">
-  <img src="https://img.shields.io/github/license/Tj-Bots/Leech-TJ?style=flat-square&labelColor=0b0f1a&color=6b6f99">
+  <img src="https://img.shields.io/github/license/Tj-Bots/TJML-X?style=flat-square&labelColor=0b0f1a&color=6b6f99">
 </p>
 
 ---
@@ -46,7 +46,7 @@
 ### VPS with Docker Compose (recommended)
 
 ```bash
-git clone -b wzgram https://github.com/Tj-Bots/Leech-TJ && cd Leech-TJ
+git clone -b wzgram https://github.com/Tj-Bots/TJML-X && cd TJML-X
 cp config_sample.env config.env     # fill BOT_TOKEN, OWNER_ID, TELEGRAM_API, TELEGRAM_HASH, DATABASE_URL
 docker compose up -d --build
 ```
@@ -193,5 +193,5 @@ All variables can be edited live from `/bs` → Config Variables.
 
 ## Credits
 
-Leech-TJ is a fork of [WZML-X](https://github.com/weebzone/WZML-X), which is based on [mirror-leech-telegram-bot](https://github.com/anasty17/mirror-leech-telegram-bot). Some features were ported from WZML-X `wzv3`.
+TJML-X (formerly Leech-TJ) is a fork of [WZML-X](https://github.com/weebzone/WZML-X), which is based on [mirror-leech-telegram-bot](https://github.com/anasty17/mirror-leech-telegram-bot). Some features were ported from WZML-X `wzv3`.
 Licensed under **GPL-3.0**.

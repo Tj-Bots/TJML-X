@@ -26,7 +26,7 @@ page = """
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Torrent File Selector</title>
-    <link rel="icon" href="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png" type="image/png">
+    <link rel="icon" href="https://raw.githubusercontent.com/Tj-Bots/TJML-X/wzgram/docs/logo.png" type="image/png">
     <script
       src="https://code.jquery.com/jquery-3.5.1.slim.min.js"
       integrity="sha256-4+XzXVhsDmqanXGHaHvgh1gMQKX40OUvDEBTu8JcmNs="
@@ -257,7 +257,7 @@ function s_validate() {
     <header>
       <div class="brand">
         <img
-          src="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png"
+          src="https://raw.githubusercontent.com/Tj-Bots/TJML-X/wzgram/docs/logo.png"
           alt="logo"
         />
         <a href="https://t.me/TJ_Bots">
@@ -265,7 +265,7 @@ function s_validate() {
         </a>
       </div>
       <div class="social">
-        <a href="https://github.com/Tj-Bots/Leech-TJ"><i class="fab fa-github"></i></a>
+        <a href="https://github.com/Tj-Bots/TJML-X"><i class="fab fa-github"></i></a>
         <a href="https://t.me/TJ_Bots"><i class="fab fa-telegram"></i></a>
       </div>
     </header>
@@ -453,7 +453,7 @@ code_page = """
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Torrent Code Checker</title>
-    <link rel="icon" href="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png" type="image/png">
+    <link rel="icon" href="https://raw.githubusercontent.com/Tj-Bots/TJML-X/wzgram/docs/logo.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -649,7 +649,7 @@ section span{
     <header>
       <div class="brand">
         <img
-          src="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png"
+          src="https://raw.githubusercontent.com/Tj-Bots/TJML-X/wzgram/docs/logo.png"
           alt="logo"
         />
         <a href="https://t.me/TJ_Bots">
@@ -657,7 +657,7 @@ section span{
         </a>
       </div>
       <div class="social">
-        <a href="https://github.com/Tj-Bots/Leech-TJ"><i class="fab fa-github"></i></a>
+        <a href="https://github.com/Tj-Bots/TJML-X"><i class="fab fa-github"></i></a>
         <a href="https://t.me/TJ_Bots"><i class="fab fa-telegram"></i></a>
       </div>
     </header>
@@ -821,8 +821,8 @@ def homepage():
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Leech-TJ</title>
-    <link rel="icon" href="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png" type="image/png">
+    <title>TJML-X</title>
+    <link rel="icon" href="https://raw.githubusercontent.com/Tj-Bots/TJML-X/wzgram/docs/logo.png" type="image/png">
     <link
       href="https://fonts.googleapis.com/css2?family=Ubuntu:wght@400;500;700&display=swap"
       rel="stylesheet"
@@ -884,7 +884,7 @@ def homepage():
 </head>
 <body>
     <div class="card">
-        <img src="https://raw.githubusercontent.com/Tj-Bots/Leech-TJ/wzgram/docs/logo.png" class="logo" alt="TJ">
+        <img src="https://raw.githubusercontent.com/Tj-Bots/TJML-X/wzgram/docs/logo.png" class="logo" alt="TJ">
         <h1>Leech-<span>TJ</span></h1>
         <p>Fast Telegram Mirror / Leech bot</p>
         <a class="button" href="https://t.me/TJ_Bots">Join Updates Channel</a>

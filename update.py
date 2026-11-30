@@ -36,6 +36,16 @@ try:
 except Exception:
     pass
 
+OLD_REPO = "tj-bots/leech-tj"  # renamed to Tj-Bots/TJML-X
+
+
+def renamed_repo(url):
+    """The same address with the new repo name (a token in the URL stays)."""
+    from re import sub as re_sub
+
+    return re_sub(r"(?i)tj-bots/leech-tj(\.git)?(?=/|$)", r"Tj-Bots/TJML-X\1", url.strip())
+
+
 BOT_TOKEN = environ.get("BOT_TOKEN", "")
 if len(BOT_TOKEN) == 0:
     log_error("BOT_TOKEN variable is missing! Exiting now")
@@ -62,6 +72,13 @@ if DATABASE_URL is not None:
         environ["UPSTREAM_REPO"] = config_dict["UPSTREAM_REPO"]
         environ["UPSTREAM_BRANCH"] = config_dict["UPSTREAM_BRANCH"]
         environ["UPGRADE_PACKAGES"] = config_dict.get("UPDATE_PACKAGES", "False")
+    # the repo was renamed Leech-TJ -> TJML-X: the saved address moves to the new name
+    if config_dict is not None and OLD_REPO in str(config_dict.get("UPSTREAM_REPO", "")).lower():
+        new_repo = renamed_repo(config_dict["UPSTREAM_REPO"])
+        db.settings.config.update_one({"_id": bot_id}, {"$set": {"UPSTREAM_REPO": new_repo}})
+        if OLD_REPO in environ.get("UPSTREAM_REPO", "").lower():
+            environ["UPSTREAM_REPO"] = new_repo
+        log_info(f"UPSTREAM_REPO moved to the new name: {new_repo}")
     conn.close()
 
 UPGRADE_PACKAGES = environ.get("UPGRADE_PACKAGES", "False")
@@ -70,6 +87,8 @@ if UPGRADE_PACKAGES.lower() == "true":
     scall("uv pip install --system " + " ".join(packages), shell=True)
 
 UPSTREAM_REPO = environ.get("UPSTREAM_REPO", "")
+if OLD_REPO in UPSTREAM_REPO.lower():  # also an old address in config.env
+    UPSTREAM_REPO = renamed_repo(UPSTREAM_REPO)
 if len(UPSTREAM_REPO) == 0:
     UPSTREAM_REPO = None
 
