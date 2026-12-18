@@ -112,6 +112,7 @@ bool_vars = [
     "EQUAL_SPLITS",
     "DISABLE_DRIVE_LINK",
     "DELETE_LINKS",
+    "HIDE_FILE_LINKS",
     "CLEAN_LOG_MSG",
     "USER_TD_MODE",
     "INCOMPLETE_TASK_NOTIFIER",
@@ -414,6 +415,9 @@ async def load_config():
 
     DELETE_LINKS = environ.get("DELETE_LINKS", "")
     DELETE_LINKS = DELETE_LINKS.lower() == "true"
+
+    HIDE_FILE_LINKS = environ.get("HIDE_FILE_LINKS", "")
+    HIDE_FILE_LINKS = HIDE_FILE_LINKS.lower() == "true"
 
     EQUAL_SPLITS = environ.get("EQUAL_SPLITS", "")
     EQUAL_SPLITS = EQUAL_SPLITS.lower() == "true"
@@ -722,6 +726,7 @@ async def load_config():
             "DEBRID_LINK_API": DEBRID_LINK_API,
             "FILELION_API": FILELION_API,
             "DELETE_LINKS": DELETE_LINKS,
+            "HIDE_FILE_LINKS": HIDE_FILE_LINKS,
             "DEFAULT_UPLOAD": DEFAULT_UPLOAD,
             "DOWNLOAD_DIR": DOWNLOAD_DIR,
             "EXCEP_CHATS": EXCEP_CHATS,

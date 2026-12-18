@@ -175,6 +175,7 @@ default_desp = {'AS_DOCUMENT': 'Default type of Telegram file upload. Default is
                 'TITLE_NAME': 'Title name for Telegraph pages (while using /list command)',
                 'GD_INFO': 'Description of file uploaded to gdrive using bot',
                 'DELETE_LINKS': 'Delete TgLink/Magnet/File on Start of Task to Auto Clean Group. Default is False',
+                'HIDE_FILE_LINKS': 'Hide the file list in the group finish message (the PM copy keeps it). Default is False',
                 'EXCEP_CHATS': 'Exception Chats which will not use Logging, chat_id separated by space. Str',
                 'SAFE_MODE': 'Hide Task Name, Source Link and Indexing of Leech Link for Safety Precautions. Default is False',
                 'SOURCE_LINK': 'Add a Extra Button of Source Link whether it is Magnet Link or File Link or DL Link. Default is False',

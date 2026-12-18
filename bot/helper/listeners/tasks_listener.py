@@ -780,6 +780,18 @@ class MirrorLeechListener:
                 def _out(text):
                     return f"{text}\n<blockquote expandable>{fmsg.rstrip()}</blockquote>"
 
+                hide_links = config_dict["HIDE_FILE_LINKS"] and self.isSuperGroup
+
+                def _gout(text):
+                    # HIDE_FILE_LINKS: the group message has no file list, the PM copy has it
+                    return text if hide_links else _out(text)
+
+                async def _pm_copy(text):
+                    if hide_links and self.botpmmsg:
+                        await sendMessage(
+                            self.botpmmsg, _out(text), None, photo=self.random_pic
+                        )
+
                 for index, (link, name) in enumerate(files.items(), start=1):
                     slink = store_link(bot_name, link) if use_store and link else ""
                     share = f"https://t.me/share/url?url={slink}"
@@ -806,10 +818,11 @@ class MirrorLeechListener:
                             else:
                                 await sendMessage(
                                     self.message,
-                                    _out(message),
+                                    _gout(message),
                                     buttons.build_menu(2),
                                     photo=self.random_pic,
                                 )
+                                await _pm_copy(message)
                         else:
                             if (
                                 config_dict["SAVE_MSG"]
@@ -820,10 +833,11 @@ class MirrorLeechListener:
                                 buttons.ibutton(BotTheme("SAVE_MSG"), "save", "footer")
                             await sendMessage(
                                 self.message,
-                                _out(message),
+                                _gout(message),
                                 buttons.build_menu(2),
                                 photo=self.random_pic,
                             )
+                            await _pm_copy(message)
                         await sleep(1.5)
                         fmsg = fstart
 
@@ -839,20 +853,22 @@ class MirrorLeechListener:
                         else:
                             await sendMessage(
                                 self.message,
-                                _out(message),
+                                _gout(message),
                                 buttons.build_menu(2),
                                 photo=self.random_pic,
                             )
+                            await _pm_copy(message)
                     else:
                         if config_dict["SAVE_MSG"] and not saved and self.isSuperGroup:
                             saved = True
                             buttons.ibutton(BotTheme("SAVE_MSG"), "save", "footer")
                         await sendMessage(
                             self.message,
-                            _out(message),
+                            _gout(message),
                             buttons.build_menu(2),
                             photo=self.random_pic,
                         )
+                        await _pm_copy(message)
 
             if self.seed:
                 if self.newDir:
