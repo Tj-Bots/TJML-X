@@ -532,15 +532,15 @@ def get_readable_message(user_id=None):
     # one page: just ♻️, more pages: "Page 1/3"
     page_btn = f"Page {page_no}/{pages}" if pages > 1 else "♻️"
     buttons = ButtonMaker()
-    buttons.ibutton("☲", "status ov", style=BLUE)
-    buttons.ibutton(page_btn, "status ref", style=BLUE)
     if tasks > STATUS_LIMIT and not user_id:
-        buttons = ButtonMaker()
-        buttons.ibutton("☲", "status ov", style=BLUE)
+        # several pages: < Page 1/3 > only (the overview button is on a single page)
         buttons.ibutton(BotTheme("PREVIOUS"), "status pre")
         buttons.ibutton(page_btn, "status ref", style=BLUE)
         buttons.ibutton(BotTheme("NEXT"), "status nex")
-    button = buttons.build_menu(4)
+    else:
+        buttons.ibutton("☲", "status ov", style=BLUE)
+        buttons.ibutton(page_btn, "status ref", style=BLUE)
+    button = buttons.build_menu(3)
     if rich and msg.endswith("<hr/>"):
         msg = msg[: -len("<hr/>")]  # a line only between tasks, none above Bot Stats
     # Bot Stats like the Go bot: the title, then one block
