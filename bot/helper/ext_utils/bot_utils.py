@@ -534,9 +534,10 @@ def get_readable_message(user_id=None):
     buttons = ButtonMaker()
     if tasks > STATUS_LIMIT and not user_id:
         # several pages: < Page 1/3 > only (the overview button is on a single page)
-        buttons.ibutton(BotTheme("PREVIOUS"), "status pre")
-        buttons.ibutton(page_btn, "status ref", style=BLUE)
-        buttons.ibutton(BotTheme("NEXT"), "status nex")
+        # like the Go bot
+        buttons.ibutton("⫷", "status pre", style=BLUE)
+        buttons.ibutton(f"⌬ Pages {page_no}/{pages}", "status ref", style=BLUE)
+        buttons.ibutton("⫸", "status nex", style=BLUE)
     else:
         buttons.ibutton("☲", "status ov", style=BLUE)
         buttons.ibutton(page_btn, "status ref", style=BLUE)
