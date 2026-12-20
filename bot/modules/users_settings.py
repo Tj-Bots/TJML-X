@@ -620,9 +620,6 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
 
         tmode = transfer_mode(user_dict)
         buttons.ibutton(
-            f"Mode: {TRANSFER_MODES[tmode]}", f"userset {user_id} tmode", "header"
-        )
-        buttons.ibutton(
             f"{'✅️' if user_dict.get('cap_font') is not None else ''} Caption Font",
             f"userset {user_id} capfont",
         )
