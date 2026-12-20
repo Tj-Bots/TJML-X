@@ -688,6 +688,9 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
             SAMPLE=f"{v} sec" if (v := user_dict.get("sample_video")) else "Disabled",
             SSHOTS=user_dict.get("screenshots") or "Disabled",
             MSTORE="Enabled" if mstore else "Disabled",
+            ALEECH="Enabled" if user_dict.get("auto_leech") else "Disabled",
+            SPOILER="Enabled" if user_dict.get("spoiler") else "Disabled",
+            CAPABOVE="Enabled" if user_dict.get("cap_above") else "Disabled",
             ATHUMB=(
                 ("Enabled (Custom Thumbnail wins)" if thumbmsg == "Exists" else "Enabled")
                 if user_dict.get("auto_thumb", config_dict["AUTO_THUMBNAIL"])

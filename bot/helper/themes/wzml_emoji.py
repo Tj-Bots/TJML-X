@@ -313,6 +313,9 @@ class WZMLStyle:
 <b>┊</b>Ⓢ <b> Leech Suffix :</b> <code>{LSUFFIX}</code>
 <b>┊</b>📦 <b> Leech Dumps :</b> <code>{LDUMP}</code>
 <b>┊</b>🗃 <b> Media Store :</b> <i>{MSTORE}</i>
+<b>┊</b>🤖 <b> Auto Leech :</b> <i>{ALEECH}</i>
+<b>┊</b>🙈 <b> Spoiler :</b> <i>{SPOILER}</i>
+<b>┊</b>🔝 <b> Caption Above :</b> <i>{CAPABOVE}</i>
 <b>┊</b>🌈 <b> Leech Remname :</b> <code>{LREMNAME}</code>
 <b>┊</b>🚯 <b> Excluded Ext :</b> <code>{EXCLUDED}</code>
 ┖🏷 <b> Leech Metadata :</b> <code>{LMETA}</code>
