@@ -186,6 +186,12 @@ EXTRA_TEXT = {
         "Screenshots taken across every leeched video and uploaded with it as photos.",
         "Send how many screenshots, from 1 to 10.\n<b>Example:</b> <code>5</code>\n<b>Timeout:</b> 60 sec",
     ),
+    "auto_flags": (
+        "leech",
+        "Auto Flags",
+        "The flags added to every Auto Leech task.",
+        "Send the flags.\n<b>Example:</b> <code>-vt</code> or <code>-z -ss 6</code>\n<b>Timeout:</b> 60 sec",
+    ),
     "rclone_path": (
         "mirror",
         "Rclone Path",
@@ -634,6 +640,16 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
             f"userset {user_id} auto_thumb",
         )
 
+        # Auto Leech: every link or file the user sends is leeched without a command
+        buttons.ibutton(
+            f"{'✅️' if user_dict.get('auto_leech') else ''} Auto Leech",
+            f"userset {user_id} autoleech",
+        )
+        extra_button(buttons, user_dict, user_id, "auto_flags")
+        buttons.ibutton(
+            f"{'✅️' if user_dict.get('auto_cap_name') else ''} Auto Leech: Caption Name",
+            f"userset {user_id} alcapname",
+        )
         buttons.ibutton(
             f"{'✅️' if user_dict.get('spoiler') else ''} Spoiler",
             f"userset {user_id} spoiler",
@@ -1392,10 +1408,22 @@ async def edit_user_settings(client, query):
         await update_user_settings(query, "leech")
         if DATABASE_URL:
             await DbManger().update_user_data(user_id)
-    elif data[2] in ("spoiler", "capabove"):
+    elif data[2] in ("spoiler", "capabove", "autoleech", "alcapname"):
         handler_dict[user_id] = False
-        await query.answer()
-        key = "spoiler" if data[2] == "spoiler" else "cap_above"
+        key = {
+            "spoiler": "spoiler",
+            "capabove": "cap_above",
+            "autoleech": "auto_leech",
+            "alcapname": "auto_cap_name",
+        }[data[2]]
+        if key == "auto_leech" and not user_dict.get(key):
+            await query.answer(
+                "Auto Leech is on: every link or file you send is leeched without a command. "
+                "In a group only your own messages.",
+                show_alert=True,
+            )
+        else:
+            await query.answer()
         update_user_ldata(user_id, key, not user_dict.get(key, False))
         await update_user_settings(query, "leech")
         if DATABASE_URL:
