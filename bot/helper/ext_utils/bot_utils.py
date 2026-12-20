@@ -541,6 +541,8 @@ def get_readable_message(user_id=None):
         buttons.ibutton("☲", "status ov", style=BLUE)
         buttons.ibutton(page_btn, "status ref", style=BLUE)
     button = buttons.build_menu(3)
+    if header := config_dict["STATUS_HEADER"]:
+        msg = f"{header}\n\n{msg}"  # the owner's line above the status
     if rich and msg.endswith("<hr/>"):
         msg = msg[: -len("<hr/>")]  # a line only between tasks, none above Bot Stats
     # Bot Stats like the Go bot: the title, then one block
@@ -1008,7 +1010,7 @@ async def fetch_user_dumps(user_id):
     return {}
 
 
-async def checking_access(user_id, button=None):
+async def checking_access(user_id, button=None, in_group=False):
     if not config_dict["TOKEN_TIMEOUT"] or bool(
         user_id == OWNER_ID
         or user_id in user_data
@@ -1036,6 +1038,13 @@ async def checking_access(user_id, button=None):
         user_data[user_id].update(data)
         if button is None:
             button = ButtonMaker()
+        if config_dict["TOKEN_IN_PM"] and in_group:
+            # the token link is given in the bot PM (/start req_<id>), the group gets only the way there
+            button.ubutton("Get Token in PM", f"https://t.me/{bot_name}?start=req_{user_id}")
+            return (
+                f'<i>Temporary Token has been expired,</i> Kindly get a New Temp Token in PM to start using bot Again.\n<b>Validity :</b> <code>{get_readable_time(config_dict["TOKEN_TIMEOUT"])}</code>',
+                button,
+            )
         encrypt_url = b64encode(f"{token}&&{user_id}".encode()).decode()
         button.ubutton(
             "Generate New Token",

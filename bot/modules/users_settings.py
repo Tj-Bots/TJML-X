@@ -187,7 +187,7 @@ EXTRA_TEXT = {
         "Send how many screenshots, from 1 to 10.\n<b>Example:</b> <code>5</code>\n<b>Timeout:</b> 60 sec",
     ),
     "auto_flags": (
-        "leech",
+        "autoleech",
         "Auto Flags",
         "The flags added to every Auto Leech task.",
         "Send the flags.\n<b>Example:</b> <code>-vt</code> or <code>-z -ss 6</code>\n<b>Timeout:</b> 60 sec",
@@ -636,19 +636,13 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
         extra_button(buttons, user_dict, user_id, "sample_video")
         extra_button(buttons, user_dict, user_id, "screenshots")
         buttons.ibutton(
-            f"{'✅️' if user_dict.get('auto_thumb') else ''} Auto Thumbnail",
+            f"{'✅️' if user_dict.get('auto_thumb', config_dict['AUTO_THUMBNAIL']) else ''} Auto Thumbnail",
             f"userset {user_id} auto_thumb",
         )
 
-        # Auto Leech: every link or file the user sends is leeched without a command
         buttons.ibutton(
             f"{'✅️' if user_dict.get('auto_leech') else ''} Auto Leech",
             f"userset {user_id} autoleech",
-        )
-        extra_button(buttons, user_dict, user_id, "auto_flags")
-        buttons.ibutton(
-            f"{'✅️' if user_dict.get('auto_cap_name') else ''} Auto Leech: Caption Name",
-            f"userset {user_id} alcapname",
         )
         buttons.ibutton(
             f"{'✅️' if user_dict.get('spoiler') else ''} Spoiler",
@@ -696,7 +690,7 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
             MSTORE="Enabled" if mstore else "Disabled",
             ATHUMB=(
                 ("Enabled (Custom Thumbnail wins)" if thumbmsg == "Exists" else "Enabled")
-                if user_dict.get("auto_thumb")
+                if user_dict.get("auto_thumb", config_dict["AUTO_THUMBNAIL"])
                 else "Disabled"
             ),
         )
@@ -727,6 +721,28 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
 <b>╰</b><b> Example :</b> {example}</blockquote>
 
 <i>Choose how the file name looks in the caption of your leeched files.</i>"""
+        button = buttons.build_menu(2)
+    elif key == "autoleech":
+        # /us -> Leech -> Auto Leech, like the Go bot
+        on = lambda v: "Enabled" if v else "Disabled"
+        buttons.ibutton(
+            f"{'✅️' if user_dict.get('auto_leech') else ''} Auto Leech",
+            f"userset {user_id} al_toggle",
+        )
+        buttons.ibutton(
+            f"{'✅️' if user_dict.get('auto_cap_name') else ''} Caption Name",
+            f"userset {user_id} al_capname",
+        )
+        extra_button(buttons, user_dict, user_id, "auto_flags")
+        buttons.ibutton("◀️", f"userset {user_id} leech", "footer")
+        buttons.ibutton("❌", f"userset {user_id} close", "footer")
+        text = f"""㊂ <b><u>Auto Leech Settings :</u></b>
+
+➲ <b>Auto Leech :</b> <i>{on(user_dict.get('auto_leech'))}</i>
+➲ <b>Auto Flags :</b> {show_user_setting('auto_flags', user_dict.get('auto_flags'))}
+➲ <b>Name From Caption :</b> <i>{on(user_dict.get('auto_cap_name'))}</i>
+
+➲ <b>Description :</b> <i>Every link or file you send is leeched without a command. In a group only your own messages</i>"""
         button = buttons.build_menu(2)
     elif key == "ddl_servers":
         ddl_serv, serv_list = 0, []
@@ -1239,7 +1255,7 @@ async def edit_user_settings(client, query):
             await DbManger().update_user_data(user_id)
     elif data[2] == "auto_thumb":
         handler_dict[user_id] = False
-        if not user_dict.get("auto_thumb") and not config_dict.get(
+        if not user_dict.get("auto_thumb", config_dict["AUTO_THUMBNAIL"]) and not config_dict.get(
             "TMDB_ACCESS_TOKEN"
         ):
             return await query.answer(
@@ -1247,7 +1263,7 @@ async def edit_user_settings(client, query):
                 show_alert=True,
             )
         await query.answer()
-        update_user_ldata(user_id, "auto_thumb", not user_dict.get("auto_thumb", False))
+        update_user_ldata(user_id, "auto_thumb", not user_dict.get("auto_thumb", config_dict["AUTO_THUMBNAIL"]))
         await update_user_settings(query, "leech")
         if DATABASE_URL:
             await DbManger().update_user_data(user_id)
@@ -1408,22 +1424,22 @@ async def edit_user_settings(client, query):
         await update_user_settings(query, "leech")
         if DATABASE_URL:
             await DbManger().update_user_data(user_id)
-    elif data[2] in ("spoiler", "capabove", "autoleech", "alcapname"):
+    elif data[2] == "autoleech":
         handler_dict[user_id] = False
-        key = {
-            "spoiler": "spoiler",
-            "capabove": "cap_above",
-            "autoleech": "auto_leech",
-            "alcapname": "auto_cap_name",
-        }[data[2]]
-        if key == "auto_leech" and not user_dict.get(key):
-            await query.answer(
-                "Auto Leech is on: every link or file you send is leeched without a command. "
-                "In a group only your own messages.",
-                show_alert=True,
-            )
-        else:
-            await query.answer()
+        await query.answer()
+        await update_user_settings(query, "autoleech")
+    elif data[2] in ("al_toggle", "al_capname"):
+        handler_dict[user_id] = False
+        key = "auto_leech" if data[2] == "al_toggle" else "auto_cap_name"
+        update_user_ldata(user_id, key, not user_dict.get(key, False))
+        await query.answer()
+        await update_user_settings(query, "autoleech")
+        if DATABASE_URL:
+            await DbManger().update_user_data(user_id)
+    elif data[2] in ("spoiler", "capabove"):
+        handler_dict[user_id] = False
+        key = "spoiler" if data[2] == "spoiler" else "cap_above"
+        await query.answer()
         update_user_ldata(user_id, key, not user_dict.get(key, False))
         await update_user_settings(query, "leech")
         if DATABASE_URL:

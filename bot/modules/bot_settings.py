@@ -113,6 +113,10 @@ bool_vars = [
     "DISABLE_DRIVE_LINK",
     "DELETE_LINKS",
     "HIDE_FILE_LINKS",
+    "DISABLE_TORRENTS",
+    "DISABLE_VT",
+    "AUTO_THUMBNAIL",
+    "TOKEN_IN_PM",
     "CLEAN_LOG_MSG",
     "USER_TD_MODE",
     "INCOMPLETE_TASK_NOTIFIER",
@@ -415,6 +419,26 @@ async def load_config():
 
     DELETE_LINKS = environ.get("DELETE_LINKS", "")
     DELETE_LINKS = DELETE_LINKS.lower() == "true"
+
+    DISABLE_TORRENTS = environ.get("DISABLE_TORRENTS", "")
+    DISABLE_TORRENTS = DISABLE_TORRENTS.lower() == "true"
+
+    DISABLE_VT = environ.get("DISABLE_VT", "")
+    DISABLE_VT = DISABLE_VT.lower() == "true"
+
+    AUTO_THUMBNAIL = environ.get("AUTO_THUMBNAIL", "")
+    AUTO_THUMBNAIL = AUTO_THUMBNAIL.lower() == "true"
+
+    TOKEN_IN_PM = environ.get("TOKEN_IN_PM", "")
+    TOKEN_IN_PM = TOKEN_IN_PM.lower() == "true"
+
+    ARCHIVE_LIMIT = environ.get("ARCHIVE_LIMIT", "")
+    ARCHIVE_LIMIT = "" if len(ARCHIVE_LIMIT) == 0 else float(ARCHIVE_LIMIT)
+
+    EXTRACT_LIMIT = environ.get("EXTRACT_LIMIT", "")
+    EXTRACT_LIMIT = "" if len(EXTRACT_LIMIT) == 0 else float(EXTRACT_LIMIT)
+
+    STATUS_HEADER = environ.get("STATUS_HEADER", "")
 
     HIDE_FILE_LINKS = environ.get("HIDE_FILE_LINKS", "")
     HIDE_FILE_LINKS = HIDE_FILE_LINKS.lower() == "true"
@@ -727,6 +751,13 @@ async def load_config():
             "FILELION_API": FILELION_API,
             "DELETE_LINKS": DELETE_LINKS,
             "HIDE_FILE_LINKS": HIDE_FILE_LINKS,
+            "DISABLE_TORRENTS": DISABLE_TORRENTS,
+            "DISABLE_VT": DISABLE_VT,
+            "AUTO_THUMBNAIL": AUTO_THUMBNAIL,
+            "TOKEN_IN_PM": TOKEN_IN_PM,
+            "ARCHIVE_LIMIT": ARCHIVE_LIMIT,
+            "EXTRACT_LIMIT": EXTRACT_LIMIT,
+            "STATUS_HEADER": STATUS_HEADER,
             "DEFAULT_UPLOAD": DEFAULT_UPLOAD,
             "DOWNLOAD_DIR": DOWNLOAD_DIR,
             "EXCEP_CHATS": EXCEP_CHATS,

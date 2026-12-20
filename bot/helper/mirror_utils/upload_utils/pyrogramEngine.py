@@ -678,7 +678,7 @@ class TgUploader:
             if (
                 not is_image
                 and thumb is None
-                and user_data.get(self.__user_id, {}).get("auto_thumb")
+                and user_data.get(self.__user_id, {}).get("auto_thumb", config_dict["AUTO_THUMBNAIL"])
             ):
                 if cover_only:
                     # /cover: TMDB poster goes only to the cover, thumb stays normal

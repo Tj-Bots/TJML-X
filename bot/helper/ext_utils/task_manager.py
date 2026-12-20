@@ -226,6 +226,15 @@ async def limit_checker(
             if size > limit:
                 limit_exceeded = f"Leech limit is {get_readable_file_size(limit)}"
 
+        for flag, key, word in (
+            (listener.compress, "ARCHIVE_LIMIT", "Archive (-z)"),
+            (listener.extract, "EXTRACT_LIMIT", "Extract (-e)"),
+        ):
+            if flag and not limit_exceeded and (glimit := config_dict[key]):
+                limit = glimit * 1024**3
+                if size > limit:
+                    limit_exceeded = f"{word} limit is {get_readable_file_size(limit)}"
+
         if (
             STORAGE_THRESHOLD := config_dict["STORAGE_THRESHOLD"]
         ) and not listener.isClone:
@@ -282,7 +291,9 @@ async def task_utils(message):
     if await CustomFilters.sudo("", message):
         return msg, button
     user_id = message.from_user.id
-    token_msg, button = await checking_access(user_id, button)
+    token_msg, button = await checking_access(
+        user_id, button, message.chat.type != message.chat.type.PRIVATE
+    )
     if token_msg is not None:
         msg.append(token_msg)
     if message.chat.type != message.chat.type.BOT:

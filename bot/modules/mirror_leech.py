@@ -364,6 +364,15 @@ async def _mirror_leech(
             link = await reply_to.download()
             file_ = None
 
+    if config_dict["DISABLE_TORRENTS"] and (
+        isQbit
+        or is_magnet(link)
+        or link.split("?", 1)[0].lower().endswith(".torrent")
+    ):
+        await sendMessage(message, "<i>Torrents are disabled on this bot.</i>")
+        await delete_links(message)
+        return
+
     if (
         not is_url(link)
         and not is_magnet(link)
@@ -574,6 +583,10 @@ async def _mirror_leech(
     listener.convert_audio = args["-ca"]
     listener.convert_video = args["-cv"]
     listener.extract_audio = args["-ea"]
+    if args["-vt"] and config_dict["DISABLE_VT"]:
+        await sendMessage(message, "<i>Video Tools (-vt) are disabled on this bot.</i>")
+        await delete_links(message)
+        return
     if args["-vt"]:
         from bot.modules.video_tools import video_tools_menu
 
@@ -810,7 +823,7 @@ async def qb_leech(client, message):
 async def cover(client, message):
     user_dict = user_data.get(message.from_user.id, {})
     if not await aiopath.exists(f"Thumbnails/{message.from_user.id}.jpg") and not (
-        user_dict.get("auto_thumb") and config_dict.get("TMDB_ACCESS_TOKEN")
+        user_dict.get("auto_thumb", config_dict["AUTO_THUMBNAIL"]) and config_dict.get("TMDB_ACCESS_TOKEN")
     ):
         await sendMessage(
             message,

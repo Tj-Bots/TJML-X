@@ -43,6 +43,7 @@ from .helper.ext_utils.bot_utils import (
     set_commands,
     update_user_ldata,
     get_stats,
+    checking_access,
 )
 from .helper.ext_utils.db_handler import DbManger
 from .helper.telegram_helper.bot_commands import BotCommands
@@ -119,6 +120,12 @@ async def start(client, message):
         return
     if len(message.command) > 1 and message.command[1] == "wzmlx":
         await deleteMessage(message)
+    elif len(message.command) > 1 and message.command[1].startswith("req_"):
+        # TOKEN_IN_PM: the button of the group brings the user here for his token link
+        token_msg, token_btn = await checking_access(message.from_user.id)
+        if token_msg is None:
+            return await sendMessage(message, "<i>Your token is still valid, no need for a new one.</i>")
+        return await sendMessage(message, token_msg, token_btn.build_menu(1))
     elif len(message.command) > 1 and config_dict["TOKEN_TIMEOUT"]:
         userid = message.from_user.id
         encrypted_url = message.command[1]

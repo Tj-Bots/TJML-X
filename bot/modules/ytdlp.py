@@ -589,6 +589,10 @@ async def _ytdl(client, message, isLeech=False, sameDir=None, bulk=[], multi_tag
     listener.convert_audio = args["-ca"]
     listener.convert_video = args["-cv"]
     listener.extract_audio = args["-ea"]
+    if args["-vt"] and config_dict["DISABLE_VT"]:
+        await sendMessage(message, "<i>Video Tools (-vt) are disabled on this bot.</i>")
+        await delete_links(message)
+        return
     if args["-vt"]:
         from bot.modules.video_tools import video_tools_menu
 
