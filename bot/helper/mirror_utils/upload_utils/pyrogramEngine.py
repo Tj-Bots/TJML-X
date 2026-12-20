@@ -114,6 +114,8 @@ class TgUploader:
         self.__media_group = False
         self.__upload_dest = ""
         self.__bot_pm = False
+        self.__spoiler = False
+        self.__cap_above = False
         self.__user_id = listener.message.from_user.id
         self.__leechmsg = {}
         self.__leech_utils = self.__listener.leech_utils
@@ -284,6 +286,8 @@ class TgUploader:
         self.__media_group = user_dict.get("media_group") or (
             config_dict["MEDIA_GROUP"] if "media_group" not in user_dict else False
         )
+        self.__spoiler = bool(user_dict.get("spoiler"))
+        self.__cap_above = bool(user_dict.get("cap_above"))
         self.__bot_pm = user_dict.get("bot_pm") or (
             config_dict["BOT_PM"] if "bot_pm" not in user_dict else False
         )
@@ -710,6 +714,7 @@ class TgUploader:
                     thumb=thumb,
                     caption=cap_mono,
                     force_document=True,
+                    show_caption_above_media=self.__cap_above or None,
                     disable_notification=True,
                     progress=self.__upload_progress,
                     reply_markup=buttons,
@@ -775,6 +780,8 @@ class TgUploader:
                     height=height,
                     thumb=thumb,
                     supports_streaming=True,
+                    has_spoiler=self.__spoiler or None,
+                    show_caption_above_media=self.__cap_above or None,
                     disable_notification=True,
                     progress=self.__upload_progress,
                     reply_markup=buttons,
@@ -812,6 +819,7 @@ class TgUploader:
                     performer=artist,
                     title=title,
                     thumb=thumb,
+                    show_caption_above_media=self.__cap_above or None,
                     disable_notification=True,
                     progress=self.__upload_progress,
                     reply_markup=await self.__buttons(self.__up_path),
@@ -826,6 +834,8 @@ class TgUploader:
                     reply_to_message_id=self.__sent_msg.id,
                     photo=self.__up_path,
                     caption=cap_mono,
+                    has_spoiler=self.__spoiler or None,
+                    show_caption_above_media=self.__cap_above or None,
                     disable_notification=True,
                     progress=self.__upload_progress,
                     reply_markup=await self.__buttons(self.__up_path),

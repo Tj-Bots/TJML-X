@@ -634,6 +634,15 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
             f"userset {user_id} auto_thumb",
         )
 
+        buttons.ibutton(
+            f"{'✅️' if user_dict.get('spoiler') else ''} Spoiler",
+            f"userset {user_id} spoiler",
+        )
+        buttons.ibutton(
+            f"{'✅️' if user_dict.get('cap_above') else ''} Caption Above",
+            f"userset {user_id} capabove",
+        )
+
         buttons.ibutton("Leech Dump", f"userset {user_id} ldump")
         ldump = "Not Exists" if (val := user_dict.get("ldump", "")) == "" else len(val)
 
@@ -1380,6 +1389,14 @@ async def edit_user_settings(client, query):
         update_user_ldata(
             user_id, "equal_splits", not user_dict.get("equal_splits", False)
         )
+        await update_user_settings(query, "leech")
+        if DATABASE_URL:
+            await DbManger().update_user_data(user_id)
+    elif data[2] in ("spoiler", "capabove"):
+        handler_dict[user_id] = False
+        await query.answer()
+        key = "spoiler" if data[2] == "spoiler" else "cap_above"
+        update_user_ldata(user_id, key, not user_dict.get(key, False))
         await update_user_settings(query, "leech")
         if DATABASE_URL:
             await DbManger().update_user_data(user_id)
