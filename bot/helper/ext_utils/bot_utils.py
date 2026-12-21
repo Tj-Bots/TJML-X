@@ -544,10 +544,10 @@ def get_readable_message(user_id=None):
     button = buttons.build_menu(3)
     if header := config_dict["STATUS_HEADER"]:
         msg = f"{header}\n\n{msg}"  # the owner's line above the status
-    if rich and msg.endswith("<hr/>"):
-        msg = msg[: -len("<hr/>")]  # a line only between tasks, none above Bot Stats
-    # Bot Stats like the Go bot: the title, then one block
-    msg += BotTheme("FOOTER")
+    # Bot Stats like the Go bot: the title, then one block. Rich: the line after the last task
+    # stands in place of the title
+    if not (rich and msg.endswith("<hr/>")):
+        msg += BotTheme("FOOTER")
     usage = disk_usage(config_dict["DOWNLOAD_DIR"])
     total_tasks = (
         f"{tasks}/{config_dict['BOT_MAX_TASKS']}" if config_dict["BOT_MAX_TASKS"] else tasks
