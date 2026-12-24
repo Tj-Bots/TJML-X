@@ -408,6 +408,10 @@ async def main():
         log_check(),
     )
     await sync_to_async(start_aria2_listener, wait=False)
+    from bot import bot_loop
+    from bot.helper.ext_utils.task_manager import queue_watchdog
+
+    bot_loop.create_task(queue_watchdog())
 
     bot.add_handler(
         MessageHandler(start, filters=command(BotCommands.StartCommand) & private)
