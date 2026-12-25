@@ -25,7 +25,13 @@ class TelegraphHelper:
         self.access_token = self.telegraph.get_access_token()
         LOGGER.info(f"Telegraph Account Generated : {self.short_name}")
 
-    async def create_page(self, title, content):
+    async def new_account(self):
+        """A fresh account: the flood limit is per account."""
+        self.telegraph = Telegraph(domain="graph.org")
+        self.short_name = "".join(SystemRandom().choices(ascii_letters, k=8))
+        await self.create_account()
+
+    async def create_page(self, title, content, _fresh=False):
         try:
             return await self.telegraph.create_page(
                 title=title,
@@ -34,6 +40,13 @@ class TelegraphHelper:
                 html_content=content,
             )
         except RetryAfterError as st:
+            if not _fresh:
+                try:
+                    await self.new_account()
+                    LOGGER.warning("Telegraph Flood control exceeded. Switched to a new account.")
+                    return await self.create_page(title, content, _fresh=True)
+                except Exception as e:
+                    LOGGER.warning(f"Telegraph new account failed: {e}")
             LOGGER.warning(
                 f"Telegraph Flood control exceeded. I will sleep for {st.retry_after} seconds."
             )
