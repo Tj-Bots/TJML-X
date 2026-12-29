@@ -779,7 +779,7 @@ async def wzmlxcb(_, query):
                 await deleteMessage(message.reply_to_message.reply_to_message)
 
 
-PASTE_API = "https://tjfiles.tjbots.chatgpt.site/api/"
+PASTE_API = "https://paste.tjbots.top/api/"
 
 
 async def web_paste(text):
