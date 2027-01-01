@@ -7,7 +7,8 @@ from uuid import uuid4
 from hashlib import sha256
 from time import sleep, time
 from functools import lru_cache
-from re import findall, match, search, sub as re_sub
+from re import findall, match, search, sub as re_sub, compile as re_compile, I as re_I
+from html import unescape as html_unescape
 
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
@@ -691,6 +692,14 @@ def direct_link_generator(link):
         for x in ["sbembed.com", "watchsb.com", "streamsb.net", "sbplay.org"]
     ):
         return sbembed(link)
+    elif _GDFLIX_RE.match(link):
+        return gdflix(link)
+    elif _HUBCLOUD_RE.match(link):
+        return hubcloud(link)
+    elif _HUBDRIVE_RE.match(link):
+        return hubdrive(link)
+    elif _DRIVESEED_RE.match(link):
+        return driveseed(link)
     elif is_index_link(link) and link.endswith("/"):
         return gd_index(link, auth)
     elif is_share_link(link):
@@ -2016,3 +2025,172 @@ def instagram(link: str) -> str:
 
     except Exception as e:
         raise DirectDownloadLinkException(f"ERROR: {e}")
+
+# GDFlix (gdflix.*/file/...), HubCloud (hubcloud.*/drive|video|box/...), HubDrive (hubdrive.*/file/...)
+# and DriveSeed / DriveLeech (*/file/...), any domain or subdomain. The same steps as the Go bot.
+_HOST_UA = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+_GDFLIX_RE = re_compile(r"^https?://(?:[a-z0-9-]+\.)*gdflix\.[a-z.]+/file/[a-z0-9]+", re_I)
+_HUBCLOUD_RE = re_compile(r"^https?://(?:[a-z0-9-]+\.)*hubcloud\.[a-z.]+/(?:drive|video|box)/[a-z0-9]+", re_I)
+_HUBDRIVE_RE = re_compile(r"^https?://(?:[a-z0-9-]+\.)*hubdrive\.[a-z.]+/file/[a-z0-9]+", re_I)
+_DRIVESEED_RE = re_compile(
+    r"^(https?://(?:[a-z0-9-]+\.)*(?:driveseed|driveleech)\.[a-z.]+)/(?:file|zfile|wfile)/([a-z0-9]+)", re_I
+)
+_HREF_RE = re_compile(r"""href\s*=\s*["']([^"']+)["']""", re_I)
+_HUB_VAR_RE = re_compile(r"var\s+url\s*=\s*'([^']+)'")
+_PIXEL_RE = re_compile(r"https?://(?:www\.)?pixeldrain\.(?:com|dev|net)/(?:u|api/file)/([A-Za-z0-9_-]+)", re_I)
+
+
+def _host_get(link, referer="", follow=True):
+    headers = {"User-Agent": _HOST_UA}
+    if referer:
+        headers["Referer"] = referer
+    try:
+        return get(link, headers=headers, allow_redirects=follow, timeout=25)
+    except Exception as e:
+        raise DirectDownloadLinkException(f"ERROR: {e.__class__.__name__}") from e
+
+
+def _page_links(page, base):
+    """The href links of a page (absolute, unescaped)."""
+    return [urljoin(base, html_unescape(h)) for h in _HREF_RE.findall(page)]
+
+
+def _query(link, key):
+    try:
+        return (parse_qs(urlparse(link).query).get(key) or [""])[0]
+    except Exception:
+        return ""
+
+
+def _redirect_to(link, referer):
+    """Where a link redirects to (one step), "" if it does not."""
+    try:
+        res = _host_get(link, referer, False)
+    except DirectDownloadLinkException:
+        return ""
+    if not 300 <= res.status_code < 400:
+        return ""
+    return urljoin(link, res.headers.get("Location", ""))
+
+
+def _is_r2(link):
+    u = urlparse(link)
+    return u.scheme in ("http", "https") and (u.hostname or "").lower().endswith(".r2.dev")
+
+
+def gdflix(link):
+    """The R2 link, else FAST CLOUD (supports parts), else Instant DL (a Google download link)."""
+    res = _host_get(link)
+    base, links = res.url, _page_links(res.text, res.url)
+    wrapped = ""
+    for l in links:  # CLOUD DOWNLOAD [R2]: a pub-*.r2.dev link, or the same inside "?url="
+        if _is_r2(l):
+            return l
+        if not wrapped and _is_r2(_query(l, "url")):
+            wrapped = _query(l, "url")
+    if wrapped:
+        return wrapped
+    for l in links:  # FAST CLOUD, not on every file
+        if "/cloud/" not in l:
+            continue
+        try:
+            cres = _host_get(l, base)
+        except DirectDownloadLinkException:
+            continue
+        for d in _page_links(cres.text, cres.url):
+            u = urlparse(d)
+            if u.netloc and u.netloc != urlparse(cres.url).netloc and "bytes=" in u.query:
+                return d
+    for l in links:  # Instant DL: one connection only
+        if "instadl" not in l and "busycdn" not in l:
+            continue
+        loc = _redirect_to(l, base)
+        g = _query(loc, "url")
+        if g.startswith("http"):
+            return g
+        if loc and ".pages.dev" not in loc:
+            return loc
+    raise DirectDownloadLinkException(
+        "ERROR: GDFlix: no free download server for this file (R2 / Fast Cloud / Instant DL)"
+    )
+
+
+def hubcloud(link):
+    """The FSL Server (Cloudflare R2, supports parts), else the Google server, else PixelDrain."""
+    res = _host_get(link)
+    base, gen = res.url, ""
+    if m := _HUB_VAR_RE.search(res.text):
+        gen = html_unescape(m.group(1))
+    else:
+        links = _page_links(res.text, base)
+        gen = next((l for l in links if "hubcloud.php" in l), "")
+        if not gen:  # /box/ pages: the same link with a token (?t=...)
+            gen = next(
+                (l for l in links if _query(l, "t") and urlparse(l).path == urlparse(base).path), ""
+            )
+    if not gen:
+        raise DirectDownloadLinkException("ERROR: HubCloud: no download page for this file")
+    res2 = _host_get(gen, base)
+    links = _page_links(res2.text, res2.url)
+    for l in links:  # FSL
+        if ".r2.cloudflarestorage.com/" in l or ".r2.dev/" in l:
+            return l
+    for l in links:  # Google server: gpdl -> workers -> ?link=<google>
+        if "gpdl." not in l:
+            continue
+        cur = l
+        for _ in range(4):
+            if not cur:
+                break
+            g = _query(cur, "link")
+            if g.startswith("http"):
+                return g
+            if "googleusercontent.com" in cur:
+                return cur
+            cur = _redirect_to(cur, base)
+    for l in links:
+        if m := _PIXEL_RE.search(l):
+            return f"https://pixeldrain.com/api/file/{m.group(1)}?download"
+    raise DirectDownloadLinkException("ERROR: HubCloud: no download server works for this file")
+
+
+def hubdrive(link):
+    """Its own Direct needs a login, so through its HubCloud Server."""
+    res = _host_get(link)
+    for l in _page_links(res.text, res.url):
+        if _HUBCLOUD_RE.match(l):
+            return hubcloud(l)
+    raise DirectDownloadLinkException("ERROR: HubDrive: no HubCloud Server for this file")
+
+
+def _file_link_works(link):
+    try:
+        res = get(link, headers={"User-Agent": _HOST_UA, "Range": "bytes=0-0"}, timeout=20, stream=True)
+    except Exception:
+        return False
+    ctype = res.headers.get("Content-Type", "").lower()
+    res.close()
+    return res.status_code in (200, 206) and not ctype.startswith("text/") and "json" not in ctype
+
+
+def driveseed(link):
+    """The "Resume Worker Bot" server: a workers.dev link that supports parts. Some workers are
+    dead (Google Drive quota per minute), so each one is checked and it tries again."""
+    m = _DRIVESEED_RE.match(link)
+    base, id_ = m.group(1), m.group(2)
+    for attempt in range(10):
+        if attempt:
+            sleep(2)
+        kind = "2" if attempt % 4 == 3 else "1"
+        try:
+            res = _host_get(f"{base}/wfile/{id_}?type={kind}", f"{base}/file/{id_}")
+        except DirectDownloadLinkException:
+            continue
+        for l in _page_links(res.text, res.url):
+            if (urlparse(l).hostname or "").endswith(".workers.dev"):
+                if _file_link_works(l):
+                    return l
+                break
+    raise DirectDownloadLinkException(
+        "ERROR: DriveSeed: no working Worker server for this file, try again later"
+    )
