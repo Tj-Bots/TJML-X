@@ -1,6 +1,8 @@
 from anytree import NodeMixin
-from re import findall as re_findall
+from re import findall as re_findall, split as re_split
 from os import environ
+from os.path import splitext
+from html import escape
 
 DOWNLOAD_DIR = environ.get("DOWNLOAD_DIR", "")
 if len(DOWNLOAD_DIR) == 0:
@@ -137,32 +139,81 @@ def print_tree(parent):
 """
 
 
-def create_list(par, msg):
-    if par.name != ".unwanted":
-        msg[0] += "<ul>"
-    for i in par.children:
-        if i.is_folder:
-            msg[0] += "<li>"
-            if i.name != ".unwanted":
-                msg[
-                    0
-                ] += f'<input type="checkbox" name="foldernode_{msg[1]}"> <label for="{i.name}">{i.name}</label>'
-            create_list(i, msg)
-            msg[0] += "</li>"
-            msg[1] += 1
-        else:
-            msg[0] += '<li class="file">'
-            if i.priority == 0:
-                msg[
-                    0
-                ] += f'<input type="checkbox" name="filenode_{i.file_id}" data-size="{i.size}"> <label data-size="{i.size}" for="filenode_{i.file_id}">{i.name}</label><em class="pct">{i.progress}%</em>'
-            else:
-                msg[
-                    0
-                ] += f'<input type="checkbox" checked name="filenode_{i.file_id}" data-size="{i.size}"> <label data-size="{i.size}" for="filenode_{i.file_id}">{i.name}</label><em class="pct">{i.progress}%</em>'
-            msg[0] += f'<input type="hidden" value="off" name="filenode_{i.file_id}">'
-            msg[0] += "</li>"
+KINDS = {
+    "video": (".mkv", ".mp4", ".avi", ".mov", ".webm", ".m4v", ".ts", ".wmv", ".flv", ".mpg", ".mpeg", ".3gp", ".m2ts"),
+    "audio": (".mp3", ".flac", ".m4a", ".aac", ".wav", ".ogg", ".opus", ".wma", ".ac3", ".dts", ".eac3"),
+    "image": (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".tiff"),
+    "archive": (".zip", ".rar", ".7z", ".tar", ".gz", ".xz", ".bz2", ".iso", ".zst"),
+    "sub": (".srt", ".ass", ".ssa", ".vtt", ".sub", ".idx", ".sup"),
+}
 
-    if par.name != ".unwanted":
-        msg[0] += "</ul>"
+
+def file_kind(name):
+    """The icon of a file by its extension."""
+    ext = splitext(name)[1].lower()
+    return next((k for k, exts in KINDS.items() if ext in exts), "file")
+
+
+def readable_size(size):
+    size = float(size or 0)
+    for unit in ("B", "KB", "MB", "GB", "TB"):
+        if size < 1024:
+            return f"{size:.2f} {unit}"
+        size /= 1024
+    return f"{size:.2f} PB"
+
+
+def nat_key(node):
+    """Folders first, then natural order like a file manager: E2 before E10."""
+    parts = re_split(r"(\d+)", node.name.lower())
+    return (not node.is_folder, [(0, int(p)) if p.isdigit() else (1, p) for p in parts])
+
+
+def tree_stats(node):
+    """(files, size) under a folder."""
+    files = size = 0
+    for c in node.children:
+        if c.is_folder:
+            f, s = tree_stats(c)
+            files, size = files + f, size + s
+        else:
+            files, size = files + 1, size + int(c.size or 0)
+    return files, size
+
+
+def create_list(par, msg):
+    """The tree as the HTML of the selection page (the same markup as the Go bot).
+    msg = [html, folder counter]."""
+    for i in sorted(par.children, key=nat_key):
+        name = escape(i.name)
+        if i.is_folder:
+            if i.name == ".unwanted":  # qBittorrent keeps unselected files here: show them in place
+                create_list(i, msg)
+                continue
+            msg[1] += 1
+            files, size = tree_stats(i)
+            msg[0] += (
+                '<div class="fold open"><div class="fhead"><span class="ic k-folder"><svg><use href="#i-folder"/></svg></span>'
+                f'<span class="tx"><span class="nm">{name}</span><span class="mt">{files} files · {readable_size(size)}</span></span>'
+                f'<svg class="chev"><use href="#i-chev"/></svg><input class="ck fcb" type="checkbox" name="foldernode_{msg[1]}" '
+                'aria-label="select folder"></div><div class="kids">'
+            )
+            create_list(i, msg)
+            msg[0] += "</div></div>"
+            continue
+        kind = file_kind(i.name)
+        ext = splitext(i.name)[1].lstrip(".").upper()
+        if not ext or len(ext) > 5:
+            ext = "FILE"
+        meta = readable_size(i.size)
+        progress = float(getattr(i, "progress", 0) or 0)
+        if progress > 0:
+            meta += f" · {progress:.1f}%"
+        checked = "" if i.priority == 0 else " checked"
+        msg[0] += (
+            f'<label class="item" data-kind="{kind}"><span class="ic k-{kind}"><svg><use href="#i-{kind}"/></svg>'
+            f'<b>{escape(ext)}</b></span><span class="tx"><span class="nm">{name}</span><span class="mt">{meta}</span></span>'
+            f'<input class="ck fb" type="checkbox" name="filenode_{i.file_id}" data-size="{int(i.size or 0)}"{checked}></label>'
+            f'<input type="hidden" value="off" name="filenode_{i.file_id}">'
+        )
     return msg

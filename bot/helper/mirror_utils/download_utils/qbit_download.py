@@ -17,7 +17,7 @@ from bot.helper.telegram_helper.message_utils import (
     deleteMessage,
     sendStatusMessage,
 )
-from bot.helper.ext_utils.bot_utils import bt_selection_buttons, sync_to_async
+from bot.helper.ext_utils.bot_utils import bt_selection_buttons, sync_to_async, SELECT_MSG
 from bot.helper.listeners.qbit_listener import onDownloadStart
 from bot.helper.ext_utils.task_manager import is_queued
 
@@ -128,7 +128,7 @@ async def add_qb_torrent(link, path, listener, ratio, seed_time):
             if not added_to_queue:
                 await sync_to_async(client.torrents_pause, torrent_hashes=ext_hash)
             SBUTTONS = bt_selection_buttons(ext_hash)
-            msg = "Your download paused. Choose files then press Done Selecting button to start downloading."
+            msg = SELECT_MSG
             await sendMessage(listener.message, msg, SBUTTONS)
         else:
             await sendStatusMessage(listener.message)

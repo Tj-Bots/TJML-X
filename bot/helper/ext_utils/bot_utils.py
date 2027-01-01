@@ -145,6 +145,12 @@ async def get_user_tasks(user_id, maxtask):
         return len(tasks) >= maxtask
 
 
+SELECT_MSG = (
+    "㊂ <b><u>Select Files :</u></b>\n\n<blockquote>Your download is paused. Choose the files on the web page, "
+    "then press <b>Done Selecting</b> to start downloading.</blockquote>"
+)
+
+
 def bt_selection_buttons(id_):
     gid = id_[:12] if len(id_) > 20 else id_
     pincode = "".join([n for n in id_ if n.isdigit()][:4])

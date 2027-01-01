@@ -13,6 +13,7 @@ from bot.helper.ext_utils.bot_utils import (
     getDownloadByGid,
     new_thread,
     bt_selection_buttons,
+    SELECT_MSG,
     sync_to_async,
     get_telegraph_list,
 )
@@ -138,7 +139,7 @@ async def __onDownloadComplete(api, gid):
                 if not dl.queued:
                     await sync_to_async(api.client.force_pause, new_gid)
                 SBUTTONS = bt_selection_buttons(new_gid)
-                msg = "Your download paused. Choose files then press Done Selecting button to start downloading."
+                msg = SELECT_MSG
                 await sendMessage(listener.message, msg, SBUTTONS)
     elif download.is_torrent:
         if dl := await getDownloadByGid(gid):

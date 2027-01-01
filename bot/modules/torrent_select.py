@@ -25,6 +25,7 @@ from bot.helper.ext_utils.bot_utils import (
     getDownloadByGid,
     MirrorStatus,
     bt_selection_buttons,
+    SELECT_MSG,
     sync_to_async,
 )
 
@@ -103,7 +104,7 @@ async def start_selection(message, dl):
         return
 
     SBUTTONS = bt_selection_buttons(id_)
-    msg = "Your download paused. Choose files then press Done Selecting button to resume downloading."
+    msg = SELECT_MSG
     await sendMessage(message, msg, SBUTTONS)
 
 
