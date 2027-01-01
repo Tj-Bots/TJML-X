@@ -288,6 +288,34 @@ for _key, (_cat, _title, _desc, _help) in EXTRA_TEXT.items():
     desp_dict[_key] = [_desc, _help]
 
 
+# settings that change the leech file name: /us -> Leech -> Rename
+LEECH_RENAME_KEYS = ("lprefix", "lsuffix", "lremname", "lautorename")
+
+
+def leech_back(key):
+    """The menu the page of a leech setting goes back to."""
+    return "lrename" if key in LEECH_RENAME_KEYS else "leech"
+
+
+def leech_rename_value(user_dict, key):
+    """Value of a rename setting, the user's own or the bot default, '' when not set."""
+    return user_dict.get(
+        key, config_dict.get(f"LEECH_FILENAME_{key[1:].upper()}", "")
+    ) or ""
+
+
+def leech_rename_summary(user_dict):
+    """One line for the Leech Settings text, e.g. 'Template, Remname, Prefix'."""
+    names = {
+        "lautorename": "Template",
+        "lremname": "Remname",
+        "lprefix": "Prefix",
+        "lsuffix": "Suffix",
+    }
+    parts = [n for k, n in names.items() if leech_rename_value(user_dict, k)]
+    return ", ".join(parts) or "Off"
+
+
 def extra_button(buttons, user_dict, user_id, key, position=None):
     exists = "✅️ " if user_dict.get(key) else ""
     buttons.ibutton(f"{exists}{fname_dict[key]}", f"userset {user_id} {key}", position)
@@ -569,53 +597,11 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
             f"userset {user_id} lcaption",
         )
 
-        lprefix = (
-            "Not Exists"
-            if (
-                val := user_dict.get(
-                    "lprefix", config_dict.get("LEECH_FILENAME_PREFIX", "")
-                )
-            )
-            == ""
-            else val
-        )
+        # Prefix, Suffix, Remname and AutoRename Template, all in one menu
+        lrename = leech_rename_summary(user_dict)
         buttons.ibutton(
-            f"{'✅️' if lprefix != 'Not Exists' else ''} Leech Prefix",
-            f"userset {user_id} lprefix",
-        )
-
-        lsuffix = (
-            "Not Exists"
-            if (
-                val := user_dict.get(
-                    "lsuffix", config_dict.get("LEECH_FILENAME_SUFFIX", "")
-                )
-            )
-            == ""
-            else val
-        )
-        buttons.ibutton(
-            f"{'✅️' if lsuffix != 'Not Exists' else ''} Leech Suffix",
-            f"userset {user_id} lsuffix",
-        )
-
-        lremname = (
-            "Not Exists"
-            if (
-                val := user_dict.get(
-                    "lremname", config_dict.get("LEECH_FILENAME_REMNAME", "")
-                )
-            )
-            == ""
-            else val
-        )
-        buttons.ibutton(
-            f"{'✅️' if lremname != 'Not Exists' else ''} Leech Remname",
-            f"userset {user_id} lremname",
-        )
-        buttons.ibutton(
-            f"{'✅️' if user_dict.get('lautorename') else ''} AutoRename",
-            f"userset {user_id} lautorename",
+            f"{'✅️' if lrename != 'Off' else ''} Rename",
+            f"userset {user_id} lrename",
         )
 
         tmode = transfer_mode(user_dict)
@@ -673,10 +659,8 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
             EQUAL_SPLIT=equal_splits,
             MEDIA_GROUP=media_group,
             LCAPTION=escape(lcaption),
-            LPREFIX=escape(lprefix),
-            LSUFFIX=escape(lsuffix),
+            LRENAME=lrename,
             LDUMP=ldump,
-            LREMNAME=escape(lremname),
             LMETA=escape(lmeta),
             TMODE=TRANSFER_MODES[tmode],
             CFONT=cap_font_name(user_dict),
@@ -722,6 +706,25 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
 
 <i>Choose how the file name looks in the caption of your leeched files.</i>"""
         button = buttons.build_menu(2)
+    elif key == "lrename":
+        # /us -> Leech -> Rename, like the Go bot
+        vals = {k: leech_rename_value(user_dict, k) for k in LEECH_RENAME_KEYS}
+        show = lambda k: escape(str(vals[k])) if vals[k] else "Not Exists"
+        for k in LEECH_RENAME_KEYS:
+            buttons.ibutton(
+                f"{'✓ ' if vals[k] else ''}{fname_dict[k]}", f"userset {user_id} {k}"
+            )
+        buttons.ibutton("◀️", f"userset {user_id} leech", "footer")
+        buttons.ibutton("❌", f"userset {user_id} close", "footer")
+        text = f"""㊂ <b><u>Leech Rename :</u></b>
+
+<blockquote><b>╭</b> <b>Prefix :</b> <code>{show('lprefix')}</code>
+<b>┊</b> <b>Suffix :</b> <code>{show('lsuffix')}</code>
+<b>┊</b> <b>Remname :</b> <code>{show('lremname')}</code>
+<b>╰</b> <b>AutoRename Template :</b> <code>{show('lautorename')}</code></blockquote>
+
+➲ <b>Description :</b> <i>Everything that changes the name of your leeched files. The Template builds the new name first, then Remname changes it, then Prefix and Suffix are added</i>"""
+        button = buttons.build_menu(2)
     elif key == "autoleech":
         # /us -> Leech -> Auto Leech, like the Go bot
         on = lambda v: "Enabled" if v else "Disabled"
@@ -738,9 +741,9 @@ async def get_user_settings(from_user, key=None, edit_type=None, edit_mode=None)
         buttons.ibutton("❌", f"userset {user_id} close", "footer")
         text = f"""㊂ <b><u>Auto Leech Settings :</u></b>
 
-➲ <b>Auto Leech :</b> <i>{on(user_dict.get('auto_leech'))}</i>
-➲ <b>Auto Flags :</b> {show_user_setting('auto_flags', user_dict.get('auto_flags'))}
-➲ <b>Name From Caption :</b> <i>{on(user_dict.get('auto_cap_name'))}</i>
+<blockquote><b>╭</b> <b>Auto Leech :</b> <i>{on(user_dict.get('auto_leech'))}</i>
+<b>┊</b> <b>Auto Flags :</b> {show_user_setting('auto_flags', user_dict.get('auto_flags'))}
+<b>╰</b> <b>Name From Caption :</b> <i>{on(user_dict.get('auto_cap_name'))}</i></blockquote>
 
 ➲ <b>Description :</b> <i>Every link or file you send is leeched without a command. In a group only your own messages</i>"""
         button = buttons.build_menu(2)
@@ -1000,7 +1003,7 @@ async def set_custom(client, message, pre_event, key, direct=False):
     user_id = message.from_user.id
     handler_dict[user_id] = False
     value = message.text
-    return_key = "leech"
+    return_key = leech_back(key)
     n_key = key
     user_dict = user_data.get(user_id, {})
     if key in DDL_SERVERS:
@@ -1424,10 +1427,10 @@ async def edit_user_settings(client, query):
         await update_user_settings(query, "leech")
         if DATABASE_URL:
             await DbManger().update_user_data(user_id)
-    elif data[2] == "autoleech":
+    elif data[2] in ("autoleech", "lrename"):
         handler_dict[user_id] = False
         await query.answer()
-        await update_user_settings(query, "autoleech")
+        await update_user_settings(query, data[2])
     elif data[2] in ("al_toggle", "al_capname"):
         handler_dict[user_id] = False
         key = "auto_leech" if data[2] == "al_toggle" else "auto_cap_name"
@@ -1546,7 +1549,7 @@ async def edit_user_settings(client, query):
         handler_dict[user_id] = False
         await query.answer()
         edit_mode = len(data) == 4
-        return_key = "leech" if data[2][0] == "l" else "mirror"
+        return_key = leech_back(data[2]) if data[2][0] == "l" else "mirror"
         await update_user_settings(query, data[2], return_key, edit_mode)
         if not edit_mode:
             return
@@ -1565,7 +1568,7 @@ async def edit_user_settings(client, query):
         handler_dict[user_id] = False
         await query.answer()
         update_user_ldata(user_id, data[2][1:], {} if data[2] == "dldump" else "")
-        await update_user_settings(query, data[2][1:], "leech")
+        await update_user_settings(query, data[2][1:], leech_back(data[2][1:]))
         if DATABASE_URL:
             await DbManger().update_user_data(user_id)
     elif data[2] in ["dmprefix", "dmsuffix", "dmremname", "duser_tds"]:
