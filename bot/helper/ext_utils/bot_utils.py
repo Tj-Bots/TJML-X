@@ -548,7 +548,8 @@ def get_readable_message(user_id=None):
         buttons.ibutton("☲", "status ov", style=BLUE)
         buttons.ibutton(page_btn, "status ref", style=BLUE)
     button = buttons.build_menu(3)
-    if header := config_dict["STATUS_HEADER"]:
+    header = config_dict["STATUS_HEADER"]
+    if header and header.strip().lower() != "none":  # "none" = no line, like the Go bot
         msg = f"{header}\n\n{msg}"  # the owner's line above the status
     # Bot Stats like the Go bot: the title, then one block. Rich: the line after the last task
     # stands in place of the title
