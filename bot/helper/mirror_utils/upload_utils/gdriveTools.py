@@ -7,6 +7,8 @@ from io import FileIO
 from re import search as re_search
 from urllib.parse import parse_qs, urlparse, quote as rquote
 from random import randrange
+from threading import local as thread_local
+from concurrent.futures import ThreadPoolExecutor
 from google.oauth2 import service_account
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
@@ -65,6 +67,7 @@ class GoogleDriveHelper:
         self.__sa_index = 0
         self.__sa_count = 1
         self.__sa_number = 100
+        self.__credentials = None
         self.__service = self.__authorize()
         self.__file_processed_bytes = 0
         self.__processed_bytes = 0
@@ -99,6 +102,7 @@ class GoogleDriveHelper:
                 credentials = pload(f)
         else:
             LOGGER.error("token.pickle not found!")
+        self.__credentials = credentials
         return build("drive", "v3", credentials=credentials, cache_discovery=False)
 
     def __alt_authorize(self):
@@ -108,6 +112,7 @@ class GoogleDriveHelper:
                 LOGGER.info("Authorize with token.pickle")
                 with open("token.pickle", "rb") as f:
                     credentials = pload(f)
+                self.__credentials = credentials
                 return build(
                     "drive", "v3", credentials=credentials, cache_discovery=False
                 )
@@ -175,9 +180,10 @@ class GoogleDriveHelper:
         stop=stop_after_attempt(3),
         retry=retry_if_exception_type(Exception),
     )
-    def __getFileMetadata(self, file_id):
+    def __getFileMetadata(self, file_id, service=None):
         return (
-            self.__service.files()
+            (service or self.__service)
+            .files()
             .get(
                 fileId=file_id,
                 supportsAllDrives=True,
@@ -191,12 +197,13 @@ class GoogleDriveHelper:
         stop=stop_after_attempt(3),
         retry=retry_if_exception_type(Exception),
     )
-    def __getFilesByFolderId(self, folder_id):
+    def __getFilesByFolderId(self, folder_id, service=None):
         page_token = None
         files = []
         while True:
             response = (
-                self.__service.files()
+                (service or self.__service)
+                .files()
                 .list(
                     supportsAllDrives=True,
                     includeItemsFromAllDrives=True,
@@ -901,24 +908,56 @@ class GoogleDriveHelper:
         size = int(filee.get("size", 0))
         self.__total_bytes += size
 
+    @property
+    def counted(self):
+        return self.__total_files + self.__total_folders
+
     def __gDrive_directory(self, drive_folder):
-        files = self.__getFilesByFolderId(drive_folder["id"])
-        if len(files) == 0:
-            return
-        for filee in files:
-            shortcut_details = filee.get("shortcutDetails")
-            if shortcut_details is not None:
-                mime_type = shortcut_details["targetMimeType"]
-                file_id = shortcut_details["targetId"]
-                filee = self.__getFileMetadata(file_id)
-            else:
-                mime_type = filee.get("mimeType")
-            if mime_type == self.__G_DRIVE_DIR_MIME_TYPE:
-                self.__total_folders += 1
-                self.__gDrive_directory(filee)
-            else:
-                self.__total_files += 1
-                self.__gDrive_file(filee)
+        # The tree is read level by level, 8 folders at once: one folder after another, a
+        # folder with many sub-folders took minutes. A googleapiclient service (httplib2)
+        # is not thread-safe, so each worker thread builds its own one.
+        credentials = self.__credentials
+        workers = thread_local()
+
+        def read_folder(folder_id):
+            service = getattr(workers, "service", None)
+            if service is None:
+                service = workers.service = build(
+                    "drive", "v3", credentials=credentials, cache_discovery=False
+                )
+            items = []
+            for filee in self.__getFilesByFolderId(folder_id, service):
+                shortcut_details = filee.get("shortcutDetails")
+                if shortcut_details is not None:
+                    mime_type = shortcut_details["targetMimeType"]
+                    filee = self.__getFileMetadata(
+                        shortcut_details["targetId"], service
+                    )
+                else:
+                    mime_type = filee.get("mimeType")
+                items.append((mime_type, filee))
+            return items
+
+        level = [drive_folder["id"]]
+        depth = 0
+        pool = ThreadPoolExecutor(max_workers=8)
+        try:
+            while level:
+                depth += 1
+                if depth > 100:
+                    raise Exception("Folder tree is too deep (a shortcut loop?)")
+                next_level = []
+                for items in pool.map(read_folder, level):
+                    for mime_type, filee in items:
+                        if mime_type == self.__G_DRIVE_DIR_MIME_TYPE:
+                            self.__total_folders += 1
+                            next_level.append(filee["id"])
+                        else:
+                            self.__total_files += 1
+                            self.__gDrive_file(filee)
+                level = next_level
+        finally:
+            pool.shutdown(wait=True, cancel_futures=True)
 
     def download(self, link):
         self.__is_downloading = True

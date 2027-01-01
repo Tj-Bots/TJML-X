@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 from json import dumps as jdumps
 from secrets import token_hex
+from asyncio import wait
 from cloudscraper import create_scraper as cget
 
 from bot import (
@@ -13,7 +14,12 @@ from bot import (
 from bot.helper.mirror_utils.upload_utils.gdriveTools import GoogleDriveHelper
 from bot.helper.mirror_utils.status_utils.gdrive_status import GdriveStatus
 from bot.helper.mirror_utils.status_utils.queue_status import QueueStatus
-from bot.helper.telegram_helper.message_utils import sendMessage, sendStatusMessage
+from bot.helper.telegram_helper.message_utils import (
+    sendMessage,
+    editMessage,
+    deleteMessage,
+    sendStatusMessage,
+)
 from bot.helper.ext_utils.bot_utils import (
     sync_to_async,
     get_readable_file_size,
@@ -28,7 +34,25 @@ from bot.helper.ext_utils.task_manager import (
 
 async def add_gd_download(link, path, listener, newname, org_link):
     drive = GoogleDriveHelper()
-    name, mime_type, size, _, _ = await sync_to_async(drive.count, link)
+    # A big folder takes a while to count and there is no status message yet: after a few
+    # seconds say so, with the number of items found so far.
+    count = await sync_to_async(drive.count, link, wait=False)
+    notice = None
+    shown = -1
+    try:
+        while not (await wait({count}, timeout=5))[0]:
+            if shown == drive.counted:
+                continue
+            shown = drive.counted
+            text = f"<i>Listing files ({shown})</i>"
+            if notice is None:
+                notice = await sendMessage(listener.message, text)
+            elif not isinstance(notice, str):
+                await editMessage(notice, text)
+    finally:
+        if notice is not None and not isinstance(notice, str):
+            await deleteMessage(notice)
+    name, mime_type, size, _, _ = await count
     if is_share_link(org_link):
         cget().request(
             "POST",
