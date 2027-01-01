@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
 from os import path as ospath, listdir
+from hashlib import sha1
+from urllib.parse import urlparse, unquote
 from secrets import token_hex
 from logging import getLogger
 from yt_dlp import YoutubeDL, DownloadError
@@ -18,6 +20,29 @@ from bot.helper.ext_utils.task_manager import (
 )
 
 LOGGER = getLogger(__name__)
+
+
+def clean_direct_name(name, link):
+    """A direct link with a query string (a CDN link) gets a title like
+    "generic_video_#?expires=...&sig=..." from yt-dlp. Such a name becomes the file name of the
+    link's path, or the site and a short code of the link (like the Go bot)."""
+    stem, ext = ospath.splitext(name)
+    garbage = (
+        "？" in stem or "?" in stem or ("=" in stem and "&" in stem) or stem.startswith("generic_video")
+    )
+    if not garbage:
+        return name
+    try:
+        url = urlparse(link)
+    except Exception:
+        return name
+    new = unquote(ospath.splitext(ospath.basename(url.path))[0])
+    if len(new) < 3:
+        host = (url.hostname or "").lower().removeprefix("www.")
+        parts = host.split(".")
+        site = parts[-2] if len(parts) >= 2 else host
+        new = f"{site}_{sha1(link.encode()).hexdigest()[:6]}"
+    return new.replace("/", "_") + ext
 
 
 class MyLogger:
@@ -175,6 +200,7 @@ class YoutubeDLHelper:
                 outtmpl_ = "%(title,fulltitle,alt_title)s%(season_number& |)s%(season_number&S|)s%(season_number|)02d%(episode_number&E|)s%(episode_number|)02d%(height& |)s%(height|)s%(height&p|)s%(fps|)s%(fps&fps|)s%(tbr& |)s%(tbr|)d.%(ext)s"
                 realName = ydl.prepare_filename(result, outtmpl=outtmpl_)
                 ext = ospath.splitext(realName)[-1]
+                realName = clean_direct_name(realName, link)
                 self.name = f"{name}{ext}" if name else realName
                 if not self.__ext:
                     self.__ext = ext
