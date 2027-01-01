@@ -210,13 +210,35 @@ async def rename_output(path, new_name):
     return new_path
 
 
+def _strip_args(video, streams):
+    """Every tag goes (global and of each video, audio and subtitle stream), only the language
+    stays. Cover images go too; fonts and other attachments stay (a subtitle may need them)."""
+    cmd, meta, out = ["-i", video], [], 0
+    for st in streams:
+        tags = {k.lower(): v for k, v in (st.get("tags") or {}).items()}
+        ctype, codec = st.get("codec_type"), st.get("codec_name")
+        image = codec in ("mjpeg", "png", "bmp", "webp")
+        if ctype == "video" and (image or (st.get("disposition") or {}).get("attached_pic")):
+            continue
+        if ctype == "attachment" and (image or tags.get("mimetype", "").lower().startswith("image/")):
+            continue
+        cmd += ["-map", f"0:{st['index']}"]
+        if ctype != "attachment":
+            meta += [f"-map_metadata:s:{out}", "-1"]
+            if tags.get("language"):
+                meta += [f"-metadata:s:{out}", f"language={tags['language']}"]
+        out += 1
+    if not out:  # could not read the streams
+        return ["-i", video, "-map", "0", "-map_metadata", "-1", "-c", "copy"]
+    return cmd + ["-map_metadata", "-1"] + meta + ["-c", "copy"]
+
+
 async def strip_metadata(listener, path):
-    """Global tags and stream titles go, the languages stay."""
+    """All the tags and the cover images go, the languages stay."""
     for video in await _videos(path):
         base, ext = ospath.splitext(video)
         out = f"{base}.vt{ext}"
-        await _replace(listener, video, out, ["-i", video, "-map", "0", "-map_metadata:g", "-1",
-            "-metadata:s", "title=", "-metadata:s", "handler_name=", "-c", "copy", out])
+        await _replace(listener, video, out, _strip_args(video, await _probe(video)) + [out])
     return path
 
 
